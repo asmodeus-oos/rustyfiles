@@ -575,6 +575,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         l.onShowInFolder = { [weak self] url in self?.openTab(url.deletingLastPathComponent(), activate: true, selecting: url.lastPathComponent) }
         l.onOpenInNewWindow = { url in AppDelegate.shared.openWindow(at: url) }
         l.onRefresh = pane { $0.refresh(nil) }
+        l.onEject = { [weak self] url in self?.eject(url) }
         l.onToggleDualPane = { [weak self] in self?.toggleDualPane(nil) }
         l.isDualPane = { [weak self] in self?.isDualPane ?? false }
         l.onGoUp = pane { $0.goUp(nil) }

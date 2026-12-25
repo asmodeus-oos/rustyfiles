@@ -2035,6 +2035,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
     var onOpenInNewWindow: ((URL) -> Void)?
     var onRefresh: (() -> Void)?
+    var onEject: ((URL) -> Void)?
     /// The command bar's dual pane button: the window splits or joins, and says whether it is split.
     var onToggleDualPane: (() -> Void)?
     var isDualPane: (() -> Bool)?
@@ -2462,6 +2463,11 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             // Developer tools › “Open in editor”
             if Editors.offered(for: dir) { b.add(String(localized: "Open in \(Editors.name)"), "code") { Editors.open([dir]) } }
             if archive == nil, !isGathered { gitBackgroundMenu(b, dir: dir) }
+        }
+        if let dir = url, dir.isFileURL, SidebarView.isEjectable(dir) {
+            b.separator()
+            let busy = SidebarView.isEjecting(dir)
+            b.add(busy ? String(localized: "Ejecting…") : String(localized: "Eject"), "eject", enabled: !busy) { [weak self] in self?.onEject?(dir) }
         }
         return Self.pruned(b.done())
     }
