@@ -1247,6 +1247,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     private var query = ""
     /// Cached per-page rows: rebuilding them on every keystroke (for the search) was the lag.
     private var cachedPageRows: [(SettingsPage, [SettingsRow])]? = nil
+    private var rebuilding = false
     private var searchDebounce: DispatchWorkItem? = nil
 
     override init(frame: NSRect) {
@@ -1280,6 +1281,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
         // a setting can decide which rows a page has: rebuilt, unless a slider or the colour
         // panel is being dragged
         let key = AppSettings.changedKey(note)
+        if rebuilding { return }
         if key == "sidebarSectionOrder" {
             for (_, view) in rows { (view as? SidebarSectionOrderView)?.reloadOrder() }
             return
@@ -1396,6 +1398,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     }
 
     private func rebuild() {
+        rebuilding = true
         rows.forEach { $0.1.removeFromSuperview() }
         rows = []
         refreshers = []
@@ -1431,9 +1434,12 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             case .section(let title): v = SectionHeader(title)
             case .sidebarSectionOrder: v = SidebarSectionOrderView()
             case .card(let title, let detail, let icon, let control):
-                let card = SettingsCardView(title: title, detail: detail, icon: icon, control: make(control))
+                // Search results are for finding a setting, not editing it: skip building
+                // the controls there, so typing stays responsive.
+                let cardControl = query.isEmpty ? make(control) : nil
+                let card = SettingsCardView(title: title, detail: detail, icon: icon, control: cardControl)
                 // a choice with examples says in its card what the chosen one looks like
-                if case .choice(_, let get, _, let examples?) = control {
+                if query.isEmpty, case .choice(_, let get, _, let examples?) = control {
                     let update: () -> Void = { [weak card] in card?.detail = String(localized: "Example: \(examples(get()))") }
                     update()
                     refreshers.append(update)
@@ -1444,11 +1450,11 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
                 v = SettingsListCard(
                     title: title, detail: detail, icon: icon, entries: entries.map { ($0.0, $0.1, nil) }, empty: empty,
                     rowActions: remove.map { r in [(String(localized: "Remove"), r)] } ?? [],
-                    control: buttons.isEmpty ? nil : ControlRow(buttons.map { PlainButton($0.0, action: $0.1) }))
+                    control: (query.isEmpty && !buttons.isEmpty) ? ControlRow(buttons.map { PlainButton($0.0, action: $0.1) }) : nil)
             case .table(let title, let detail, let icon, let entries, let empty, let rowActions, let buttons):
                 v = SettingsListCard(
                     title: title, detail: detail, icon: icon, entries: entries, empty: empty, rowActions: rowActions,
-                    control: buttons.isEmpty ? nil : ControlRow(buttons.map { PlainButton($0.0, action: $0.1) }))
+                    control: (query.isEmpty && !buttons.isEmpty) ? ControlRow(buttons.map { PlainButton($0.0, action: $0.1) }) : nil)
             }
             content.addSubview(v)
             rows.append((row, v))
@@ -1459,6 +1465,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             rows.append((.section(""), none))
         }
         needsLayout = true
+        rebuilding = false
     }
 
     /// A picked search result: its page, scrolled so the setting stands near the top, marked

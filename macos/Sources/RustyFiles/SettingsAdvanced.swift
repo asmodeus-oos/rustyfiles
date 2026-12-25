@@ -367,7 +367,7 @@ extension SettingsContent {
         ]
     }
 
-    static func advancedRows() -> [SettingsRow] {
+    static func advancedRowsImpl() -> [SettingsRow] {
         let login = SMAppService.mainApp.status == .enabled
         // (made here and not in the list below: the list is long, and each card in it makes the compiler's work on it longer)
         let barLook = SettingsRow.card(
@@ -506,6 +506,14 @@ extension SettingsContent {
             // Developer tools live here now, as on Windows (cc774b1)
             .section(String(localized: "Developer tools")),
         ] + devRows()
+    }
+
+    private static var _advancedRows: [SettingsRow]?
+    static func advancedRows() -> [SettingsRow] {
+        if let c = _advancedRows { return c }
+        let c = advancedRowsImpl()
+        _advancedRows = c
+        return c
     }
 }
 
