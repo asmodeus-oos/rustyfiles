@@ -1245,6 +1245,9 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     private let scroll = NSScrollView()
     private let content = FlippedView()
     private var query = ""
+    /// Cached per-page rows: rebuilding them on every keystroke (for the search) was the lag.
+    private var cachedPageRows: [(SettingsPage, [SettingsRow])]? = nil
+    private var searchDebounce: DispatchWorkItem? = nil
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1282,6 +1285,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             return
         }
         if !["surfaceWash", "accent", "listBackground", "listImageVisibility"].contains(key) {
+            cachedPageRows = nil
             let y = scroll.contentView.bounds.origin.y
             rebuild()
             layoutSubtreeIfNeeded()
@@ -1300,7 +1304,10 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
 
     /// Ferry's devices and state are rows of its page: the page is made again.
     @objc private func ferryChanged() {
-        if page == .ferry || !query.isEmpty { rebuild() }
+        if page == .ferry || !query.isEmpty {
+            cachedPageRows = nil
+            rebuild()
+        }
     }
 
     func show(_ p: SettingsPage) {
@@ -1319,6 +1326,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
         nav.selected = c
         search.stringValue = ""
         query = ""
+        cachedPageRows = nil
         rebuild()
         scroll.contentView.scroll(to: .zero)
     }
@@ -1356,8 +1364,15 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     func controlTextDidChange(_ note: Notification) {
         query = search.stringValue.trimmingCharacters(in: .whitespaces).lowercased()
         nav.selected = query.isEmpty ? category : nil
-        rebuild()
-        reportFerryPage()
+        // Debounce the rebuild: typing used to rebuild every card on every keystroke.
+        searchDebounce?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.rebuild()
+            self.reportFerryPage()
+        }
+        searchDebounce = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
     }
 
     override func layout() {
@@ -1372,6 +1387,14 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     private var rows: [(SettingsRow, NSView)] = []
 
     /// Rebuilds the cards (a page change, a search, or a setting changed elsewhere).
+    /// All pages' rows, computed once and reused while searching.
+    private func allPageRows() -> [(SettingsPage, [SettingsRow])] {
+        if let cached = cachedPageRows { return cached }
+        let computed = SettingsPage.allCases.map { ($0, SettingsContent.rows($0)) }
+        cachedPageRows = computed
+        return computed
+    }
+
     private func rebuild() {
         rows.forEach { $0.1.removeFromSuperview() }
         rows = []
@@ -1393,8 +1416,8 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
                 rows.append((.section(""), card))
             }
         } else {
-            for pg in SettingsPage.allCases {
-                let found = SettingsContent.rows(pg).filter { $0.searchText.contains(query) }
+            for (pg, pageRows) in allPageRows() {
+                let found = pageRows.filter { $0.searchText.contains(query) }
                 guard !found.isEmpty else { continue }
                 source.append(.section(pg.path))
                 pages.append(nil)
