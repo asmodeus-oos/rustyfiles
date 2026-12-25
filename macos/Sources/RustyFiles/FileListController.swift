@@ -3515,7 +3515,7 @@ extension FileListController {
                                   "mp4", "mov", "m4v", "avi", "mkv", "webm"]
         var count = 0
         for r in 0..<n where media.contains(folder.item(row: r)?.ext ?? "") { count += 1 }
-        let want: ViewMode = Double(count) / Double(n) >= 0.6 ? .tiles : .details
+        let want: ViewMode = .tiles
         // a folder the user put in another grid style keeps it
         if want == .tiles && viewMode.isGrid { return }
         if want != viewMode {
@@ -3587,7 +3587,7 @@ final class ProgressCard {
         p.backgroundColor = .clear
         p.hasShadow = true
         let glass = NSGlassEffectView(frame: p.contentView!.bounds)
-        glass.cornerRadius = 14
+        glass.cornerRadius = Metrics.radius
         glass.autoresizingMask = [.width, .height]
         let content = NSView(frame: glass.bounds)
         label.frame = NSRect(x: 14, y: 26, width: 272, height: 38)

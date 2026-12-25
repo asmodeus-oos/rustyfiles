@@ -779,7 +779,7 @@ final class LiquidSwitch: HoverView {
         let track = bounds
         let off = p.dark ? NSColor(white: 1, alpha: 0.16) : NSColor(white: 0, alpha: 0.20)
         let fill = off.blended(withFraction: progress, of: p.accent) ?? p.accent
-        Draw.roundedRect(track, radius: track.height / 2, fill: fill)
+        Draw.roundedRect(track, radius: Metrics.radiusSmall, fill: fill)
         let tw = track.width * 0.58, th = track.height * 0.9
         let x = 1 + (track.width - 2 - tw) * progress
         var thumb = NSRect(x: x, y: (track.height - th) / 2, width: tw, height: th)
@@ -790,11 +790,11 @@ final class LiquidSwitch: HoverView {
         shadow.shadowColor = NSColor(white: 0, alpha: held ? 0.28 : 0.18)
         NSGraphicsContext.saveGraphicsState()
         shadow.set()
-        Draw.roundedRect(thumb, radius: thumb.height / 2, fill: NSColor(white: 1, alpha: held ? 0.55 : 1))
+        Draw.roundedRect(thumb, radius: Metrics.radiusSmall, fill: NSColor(white: 1, alpha: held ? 0.55 : 1))
         NSGraphicsContext.restoreGraphicsState()
         if held {
             NSColor(white: 1, alpha: 0.9).setStroke()
-            let rim = NSBezierPath(roundedRect: thumb.insetBy(dx: 0.5, dy: 0.5), xRadius: thumb.height / 2, yRadius: thumb.height / 2)
+            let rim = NSBezierPath(roundedRect: thumb.insetBy(dx: 0.5, dy: 0.5), xRadius: Metrics.radiusSmall, yRadius: Metrics.radiusSmall)
             rim.lineWidth = 1
             rim.stroke()
         }
@@ -840,7 +840,7 @@ final class LiquidDropdown: HoverView {
     override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         let r = bounds.insetBy(dx: 0.5, dy: 0.5)
-        let path = NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2)
+        let path = NSBezierPath(roundedRect: r, xRadius: Metrics.radius, yRadius: Metrics.radius)
         let fill = p.dark ? NSColor(white: 1, alpha: hovered ? 0.15 : 0.10) : (hovered ? p.pressed : NSColor(white: 1, alpha: 0.78))
         fill.setFill()
         path.fill()
@@ -915,11 +915,11 @@ final class LiquidSlider: HoverView {
         shadow.shadowColor = NSColor(white: 0, alpha: dragging ? 0.28 : 0.18)
         NSGraphicsContext.saveGraphicsState()
         shadow.set()
-        Draw.roundedRect(thumb, radius: size.height / 2, fill: NSColor(white: 1, alpha: dragging ? 0.55 : 1))
+        Draw.roundedRect(thumb, radius: Metrics.radiusSmall, fill: NSColor(white: 1, alpha: dragging ? 0.55 : 1))
         NSGraphicsContext.restoreGraphicsState()
         if dragging {
             NSColor(white: 1, alpha: 0.9).setStroke()
-            let rim = NSBezierPath(roundedRect: thumb.insetBy(dx: 0.5, dy: 0.5), xRadius: size.height / 2, yRadius: size.height / 2)
+            let rim = NSBezierPath(roundedRect: thumb.insetBy(dx: 0.5, dy: 0.5), xRadius: Metrics.radiusSmall, yRadius: Metrics.radiusSmall)
             rim.lineWidth = 1
             rim.stroke()
         }
@@ -1611,7 +1611,7 @@ final class SettingsNavView: HoverView {
     var onSelect: ((SettingsCategory) -> Void)?
     /// The selected page's lens. It lies in the settings view *under* this one, so it never
     /// bends the text drawn here; the page list is at the settings view's origin.
-    let lens = LensView(cornerRadius: 14)
+    let lens = LensView(cornerRadius: Metrics.radius)
 
     private var searchBox: NSRect { NSRect(x: 12, y: 20 + 28 + 12, width: bounds.width - 24, height: 32) }
 
@@ -1650,10 +1650,10 @@ final class SettingsNavView: HoverView {
                 Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.selection)
                 Draw.selectionPill(in: r, accent: p.accent)
             } else if isSelected && !p.dark {
-                Draw.roundedRect(r, radius: 14, fill: p.tabActive.withAlphaComponent(0.60))
+                Draw.roundedRect(r, radius: Metrics.radius, fill: p.tabActive.withAlphaComponent(0.60))
             } else if !isSelected && hot == i {
                 // The hover has the corners of the selection it would become: the glass lens's 14, else 6.
-                Draw.roundedRect(r, radius: AppSettings.isGlass ? 14 : Metrics.radiusSmall, fill: p.hover)
+                Draw.roundedRect(r, radius: AppSettings.isGlass ? Metrics.radius : Metrics.radiusSmall, fill: p.hover)
             }
             Draw.icon(page.icon, in: NSRect(x: r.minX + 12, y: r.minY, width: 16, height: r.height), size: 16, color: isSelected ? p.accent : p.textSecondary)
             Draw.text(page.title, in: NSRect(x: r.minX + 12 + 16 + 12, y: r.minY, width: r.width - 52, height: r.height), font: isSelected ? Metrics.textSmMedium : Metrics.textSm, color: p.text)
